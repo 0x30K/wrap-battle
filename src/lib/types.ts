@@ -87,3 +87,12 @@ export interface ExchangePreview {
   is_drawn: boolean;
   member_count: number;
 }
+
+export interface PlaylistSong {
+  id: string;
+  title: string;
+  file_url: string;
+  storage_path: string | null;
+  sort_order: number;
+  created_at?: string;
+}

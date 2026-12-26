@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Profile } from "@/lib/types";
 import type { AppRole } from "@/lib/roles";
+import { MusicPlaylistManager } from "@/components/MusicPlaylistManager";
 import {
   Shield,
   Crown,
@@ -477,6 +478,9 @@ export function AdminConsole({
           </ul>
         )}
       </section>
+
+      {/* Background Music Playlist Manager */}
+      <MusicPlaylistManager adminKeyConfigured={adminKeyConfigured} />
     </main>
   );
 }

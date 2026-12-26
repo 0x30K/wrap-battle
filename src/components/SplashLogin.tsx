@@ -4,167 +4,135 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { LoginForm } from "@/components/LoginForm";
+import type { PlaylistSong } from "@/lib/types";
 
 interface SplashLoginProps {
   nextPath?: string;
   initialError?: string;
 }
 
-// Gentle holiday music-box melody ("We Wish You a Merry Christmas" motif)
-const MELODY: Array<{ freq: number; dur: number }> = [
-  { freq: 392.0, dur: 0.42 }, // G4
-  { freq: 523.25, dur: 0.42 }, // C5
-  { freq: 523.25, dur: 0.21 }, // C5
-  { freq: 587.33, dur: 0.21 }, // D5
-  { freq: 523.25, dur: 0.21 }, // C5
-  { freq: 493.88, dur: 0.21 }, // B4
-  { freq: 440.0, dur: 0.42 }, // A4
-  { freq: 440.0, dur: 0.42 }, // A4
-  { freq: 440.0, dur: 0.42 }, // A4
-  { freq: 587.33, dur: 0.42 }, // D5
-  { freq: 587.33, dur: 0.21 }, // D5
-  { freq: 659.25, dur: 0.21 }, // E5
-  { freq: 587.33, dur: 0.21 }, // D5
-  { freq: 523.25, dur: 0.21 }, // C5
-  { freq: 493.88, dur: 0.42 }, // B4
-  { freq: 392.0, dur: 0.42 }, // G4
-  { freq: 392.0, dur: 0.42 }, // G4
-  { freq: 659.25, dur: 0.42 }, // E5
-  { freq: 659.25, dur: 0.21 }, // E5
-  { freq: 698.46, dur: 0.21 }, // F5
-  { freq: 659.25, dur: 0.21 }, // E5
-  { freq: 587.33, dur: 0.21 }, // D5
-  { freq: 523.25, dur: 0.42 }, // C5
-  { freq: 440.0, dur: 0.42 }, // A4
-  { freq: 392.0, dur: 0.21 }, // G4
-  { freq: 392.0, dur: 0.21 }, // G4
-  { freq: 440.0, dur: 0.42 }, // A4
-  { freq: 587.33, dur: 0.42 }, // D5
-  { freq: 493.88, dur: 0.42 }, // B4
-  { freq: 523.25, dur: 0.84 }, // C5
-  { freq: 0, dur: 0.6 }, // rest
+const DEFAULT_SONGS: PlaylistSong[] = [
+  {
+    id: "default-christmas-trap",
+    title: "Christmas Trap",
+    file_url: "/audio/christmas-trap.mp3",
+    storage_path: null,
+    sort_order: 1,
+  },
 ];
 
 export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) {
   const [showLogin, setShowLogin] = useState(Boolean(initialError));
+  const [songs, setSongs] = useState<PlaylistSong[]>(DEFAULT_SONGS);
+  const [trackIndex, setTrackIndex] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const timerRef = useRef<number | null>(null);
-  const stepRef = useRef(0);
-  const playingRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const userMutedRef = useRef(false);
 
-  const stopMusic = useCallback(() => {
-    playingRef.current = false;
-    if (timerRef.current !== null) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setMusicOn(false);
+  // Load ordered playlist from backend (falls back to Christmas Trap)
+  useEffect(() => {
+    let active = true;
+    fetch("/api/songs")
+      .then((res) => res.json())
+      .then((json: { songs?: PlaylistSong[] }) => {
+        if (!active) return;
+        if (Array.isArray(json.songs)) {
+          setSongs(json.songs);
+          setTrackIndex(0);
+        }
+      })
+      .catch(() => {
+        // Keep bundled Christmas Trap track
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const scheduleNextNote = useCallback(() => {
-    if (!playingRef.current || !audioCtxRef.current) return;
-    const ctx = audioCtxRef.current;
-    const note = MELODY[stepRef.current % MELODY.length];
-    stepRef.current += 1;
+  const currentSong = songs[trackIndex] ?? null;
 
-    if (note.freq > 0) {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(note.freq, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.075, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.dur * 0.95);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + note.dur);
-    }
-
-    timerRef.current = window.setTimeout(() => {
-      scheduleNextNote();
-    }, note.dur * 1000);
-  }, []);
-
-  const startMusic = useCallback(async () => {
+  const tryPlay = useCallback(async () => {
+    const el = audioRef.current;
+    if (!el || !currentSong || userMutedRef.current) return;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return;
-
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      if (audioCtxRef.current.state === "suspended") {
-        await audioCtxRef.current.resume();
-      }
-      if (playingRef.current) return;
-
-      playingRef.current = true;
+      el.volume = 0.55;
+      await el.play();
       setMusicOn(true);
-      scheduleNextNote();
     } catch {
-      // Browser blocked autoplay; user can tap the speaker icon manually
+      // Browser blocked autoplay until first user gesture
+      setMusicOn(false);
     }
-  }, [scheduleNextNote]);
+  }, [currentSong]);
+
+  // Attempt autoplay whenever track changes and user hasn't muted
+  useEffect(() => {
+    if (!currentSong) return;
+    tryPlay();
+  }, [currentSong, tryPlay]);
+
+  function handleTrackEnded() {
+    if (songs.length === 0) return;
+    setTrackIndex((prev) => (prev + 1) % songs.length);
+  }
 
   function toggleMusic() {
-    if (playingRef.current) {
-      stopMusic();
+    const el = audioRef.current;
+    if (!el || !currentSong) return;
+
+    if (musicOn) {
+      userMutedRef.current = true;
+      el.pause();
+      setMusicOn(false);
     } else {
-      startMusic();
+      userMutedRef.current = false;
+      el.volume = 0.55;
+      el.play()
+        .then(() => setMusicOn(true))
+        .catch(() => setMusicOn(false));
     }
   }
 
-  // Try starting music gently on first visit; clean up on unmount
-  useEffect(() => {
-    const attempt = window.setTimeout(() => {
-      startMusic();
-    }, 150);
-
-    return () => {
-      window.clearTimeout(attempt);
-      playingRef.current = false;
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close().catch(() => {});
-        audioCtxRef.current = null;
-      }
-    };
-  }, [startMusic]);
-
   function handleOpenLogin() {
-    if (!playingRef.current) {
-      startMusic();
+    if (!musicOn && !userMutedRef.current) {
+      tryPlay();
     }
     setShowLogin(true);
   }
 
   return (
     <main className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 overflow-hidden">
+      {/* Real Audio Playlist Player (loops in order) */}
+      {currentSong && (
+        <audio
+          ref={audioRef}
+          src={currentSong.file_url}
+          onEnded={handleTrackEnded}
+          preload="auto"
+          className="hidden"
+        />
+      )}
+
       {/* Speaker Toggle — Upper Right */}
-      <button
-        type="button"
-        onClick={toggleMusic}
-        aria-label={musicOn ? "Turn music off" : "Turn music on"}
-        title={musicOn ? "Turn music off" : "Turn music on"}
-        className="fixed top-5 right-5 z-30 flex items-center justify-center w-14 h-14 rounded-full bg-slate-950/60 hover:bg-slate-950/80 border-2 border-white/40 text-white shadow-xl backdrop-blur-md transition cursor-pointer"
-      >
-        {musicOn ? (
-          <Volume2 className="w-7 h-7 text-amber-300" />
-        ) : (
-          <VolumeX className="w-7 h-7 text-white/80" />
-        )}
-      </button>
+      {currentSong && (
+        <button
+          type="button"
+          onClick={toggleMusic}
+          aria-label={musicOn ? "Turn music off" : "Turn music on"}
+          title={
+            musicOn
+              ? `Now playing: ${currentSong.title} (click to mute)`
+              : `Play: ${currentSong.title}`
+          }
+          className="fixed top-5 right-5 z-30 flex items-center justify-center w-14 h-14 rounded-full bg-slate-950/60 hover:bg-slate-950/80 border-2 border-white/40 text-white shadow-xl backdrop-blur-md transition cursor-pointer"
+        >
+          {musicOn ? (
+            <Volume2 className="w-7 h-7 text-amber-300" />
+          ) : (
+            <VolumeX className="w-7 h-7 text-white/80" />
+          )}
+        </button>
+      )}
 
       {!showLogin ? (
         <button
