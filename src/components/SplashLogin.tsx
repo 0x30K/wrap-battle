@@ -28,9 +28,9 @@ export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) 
           <Image
             src="/images/wrap-battle-logo.png"
             alt="Wrap Battle logo — click to login"
-            width={420}
-            height={340}
-            className="w-72 sm:w-96 md:w-[420px] h-auto object-contain animate-wb-pulse select-none"
+            width={630}
+            height={510}
+            className="w-72 sm:w-96 md:w-[630px] max-w-[90vw] max-h-[68dvh] h-auto object-contain animate-wb-pulse select-none"
             priority
           />
           <span className="animate-wb-fade text-white font-extrabold text-2xl sm:text-3xl tracking-wide drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]">
