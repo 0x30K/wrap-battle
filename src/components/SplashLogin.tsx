@@ -1,143 +1,28 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { Volume2, VolumeX, X } from "lucide-react";
+import { X } from "lucide-react";
 import { LoginForm } from "@/components/LoginForm";
-import type { PlaylistSong } from "@/lib/types";
+import { MusicToggle } from "@/components/MusicToggle";
 
 interface SplashLoginProps {
   nextPath?: string;
   initialError?: string;
 }
 
-const DEFAULT_SONGS: PlaylistSong[] = [
-  {
-    id: "default-christmas-trap",
-    title: "Christmas Trap",
-    file_url: "/audio/christmas-trap.mp3",
-    storage_path: null,
-    sort_order: 1,
-  },
-];
-
 export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) {
   const [showLogin, setShowLogin] = useState(Boolean(initialError));
-  const [songs, setSongs] = useState<PlaylistSong[]>(DEFAULT_SONGS);
-  const [trackIndex, setTrackIndex] = useState(0);
-  const [musicOn, setMusicOn] = useState(false);
-
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const userMutedRef = useRef(false);
-
-  // Load ordered playlist from backend (falls back to Christmas Trap)
-  useEffect(() => {
-    let active = true;
-    fetch("/api/songs")
-      .then((res) => res.json())
-      .then((json: { songs?: PlaylistSong[] }) => {
-        if (!active) return;
-        if (Array.isArray(json.songs)) {
-          setSongs(json.songs);
-          setTrackIndex(0);
-        }
-      })
-      .catch(() => {
-        // Keep bundled Christmas Trap track
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const currentSong = songs[trackIndex] ?? null;
-
-  const tryPlay = useCallback(async () => {
-    const el = audioRef.current;
-    if (!el || !currentSong || userMutedRef.current) return;
-    try {
-      el.volume = 0.55;
-      await el.play();
-      setMusicOn(true);
-    } catch {
-      // Browser blocked autoplay until first user gesture
-      setMusicOn(false);
-    }
-  }, [currentSong]);
-
-  // Attempt autoplay whenever track changes and user hasn't muted
-  useEffect(() => {
-    if (!currentSong) return;
-    tryPlay();
-  }, [currentSong, tryPlay]);
-
-  function handleTrackEnded() {
-    if (songs.length === 0) return;
-    setTrackIndex((prev) => (prev + 1) % songs.length);
-  }
-
-  function toggleMusic() {
-    const el = audioRef.current;
-    if (!el || !currentSong) return;
-
-    if (musicOn) {
-      userMutedRef.current = true;
-      el.pause();
-      setMusicOn(false);
-    } else {
-      userMutedRef.current = false;
-      el.volume = 0.55;
-      el.play()
-        .then(() => setMusicOn(true))
-        .catch(() => setMusicOn(false));
-    }
-  }
-
-  function handleOpenLogin() {
-    if (!musicOn && !userMutedRef.current) {
-      tryPlay();
-    }
-    setShowLogin(true);
-  }
 
   return (
     <main className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 overflow-hidden">
-      {/* Real Audio Playlist Player (loops in order) */}
-      {currentSong && (
-        <audio
-          ref={audioRef}
-          src={currentSong.file_url}
-          onEnded={handleTrackEnded}
-          preload="auto"
-          className="hidden"
-        />
-      )}
-
-      {/* Speaker Toggle — Upper Right */}
-      {currentSong && (
-        <button
-          type="button"
-          onClick={toggleMusic}
-          aria-label={musicOn ? "Turn music off" : "Turn music on"}
-          title={
-            musicOn
-              ? `Now playing: ${currentSong.title} (click to mute)`
-              : `Play: ${currentSong.title}`
-          }
-          className="fixed top-5 right-5 z-30 flex items-center justify-center w-14 h-14 rounded-full bg-slate-950/60 hover:bg-slate-950/80 border-2 border-white/40 text-white shadow-xl backdrop-blur-md transition cursor-pointer"
-        >
-          {musicOn ? (
-            <Volume2 className="w-7 h-7 text-amber-300" />
-          ) : (
-            <VolumeX className="w-7 h-7 text-white/80" />
-          )}
-        </button>
-      )}
+      {/* Speaker Toggle — Upper Right (auto-plays playlist on splash screen) */}
+      <MusicToggle autoPlay={true} />
 
       {!showLogin ? (
         <button
           type="button"
-          onClick={handleOpenLogin}
+          onClick={() => setShowLogin(true)}
           className="flex flex-col items-center justify-center gap-6 cursor-pointer focus:outline-none group"
         >
           <Image

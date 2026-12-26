@@ -6,6 +6,7 @@ import { LogOut, ArrowLeft, Shield } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { isAdminOrSuperuser, type AppRole } from "@/lib/roles";
+import { MusicToggle } from "@/components/MusicToggle";
 
 interface BrandHeaderProps {
   userName?: string | null;
@@ -32,7 +33,10 @@ export function BrandHeader({
   }
 
   return (
-    <header className="w-full max-w-5xl mx-auto px-4 pt-5 pb-3">
+    <>
+      {/* Speaker toggle in upper-right corner (defaults OFF on inner pages) */}
+      <MusicToggle autoPlay={false} />
+      <header className="w-full max-w-5xl mx-auto px-4 pt-5 pb-3 pr-20 sm:pr-24">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-950/55 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 shadow-lg">
         <div className="flex items-center gap-3">
           {backHref && (
@@ -85,5 +89,6 @@ export function BrandHeader({
         </div>
       </div>
     </header>
+    </>
   );
 }
