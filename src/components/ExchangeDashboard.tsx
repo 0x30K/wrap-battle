@@ -312,6 +312,13 @@ export function ExchangeDashboard({
       showMessage("err", "Please enter the family member's name.");
       return;
     }
+    if (!newMemberEmail.trim() && !newMemberPhone.trim()) {
+      showMessage(
+        "err",
+        "Please enter an email address or phone number so they can log in."
+      );
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("exchange_members").insert({
       exchange_id: exchangeId,
@@ -1132,10 +1139,16 @@ export function ExchangeDashboard({
               onSubmit={handleAddMember}
               className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4"
             >
-              <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-emerald-700" />
-                Pre-Add Someone by Name
-              </h3>
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-emerald-700" />
+                  Pre-Add Someone by Name
+                </h3>
+                <p className="text-sm text-slate-600 font-semibold mt-0.5">
+                  Enter an email <strong>or</strong> phone number so they can receive a
+                  sign-in link.
+                </p>
+              </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -1160,14 +1173,14 @@ export function ExchangeDashboard({
                 <input
                   type="email"
                   className="wb-input"
-                  placeholder="Email (optional, links their login)"
+                  placeholder="Email (or enter phone →)"
                   value={newMemberEmail}
                   onChange={(e) => setNewMemberEmail(e.target.value)}
                 />
                 <input
                   type="tel"
                   className="wb-input"
-                  placeholder="Phone (optional, e.g. +15551234567)"
+                  placeholder="Phone (e.g. +15551234567)"
                   value={newMemberPhone}
                   onChange={(e) => setNewMemberPhone(e.target.value)}
                 />
