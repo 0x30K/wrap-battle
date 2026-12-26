@@ -53,64 +53,72 @@ export function ConfirmModal({
       }}
     >
       <div
-        className="wb-card animate-wb-pop relative w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-5 text-center"
+        className="animate-wb-pop relative w-full max-w-md rounded-3xl overflow-hidden border-2 border-white/90 shadow-[0_24px_60px_rgba(2,6,23,0.55)] text-center"
+        style={{
+          backgroundImage: "url('/images/modal-bg.png')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          aria-label="Close"
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer disabled:opacity-40"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div
-          className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center ${
-            tone === "danger"
-              ? "bg-red-100 text-red-700"
-              : tone === "green"
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-amber-100 text-amber-700"
-          }`}
-        >
-          {tone === "danger" ? (
-            <AlertTriangle className="w-7 h-7" />
-          ) : (
-            <Shuffle className="w-7 h-7" />
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h3
-            id="wb-confirm-title"
-            className="text-2xl font-extrabold text-slate-900"
-          >
-            {title}
-          </h3>
-          <p className="text-slate-700 text-base sm:text-lg leading-relaxed">
-            {message}
-          </p>
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row justify-center gap-3 pt-1">
+        {/* Soft frosty veil so dark navy text stays super crisp over snowy texture */}
+        <div className="relative bg-white/55 backdrop-blur-[1px] p-6 sm:p-7 space-y-5">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="wb-btn-secondary flex-1"
+            aria-label="Close"
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/80 text-slate-800 hover:bg-white transition cursor-pointer shadow-sm disabled:opacity-40"
           >
-            {cancelLabel}
+            <X className="w-5 h-5" />
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={busy}
-            className={`${confirmClass} flex-1`}
+
+          <div
+            className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-sm border border-white/80 ${
+              tone === "danger"
+                ? "bg-red-100/95 text-red-700"
+                : tone === "green"
+                ? "bg-emerald-100/95 text-emerald-700"
+                : "bg-amber-100/95 text-amber-800"
+            }`}
           >
-            {busy ? "Please wait..." : confirmLabel}
-          </button>
+            {tone === "danger" ? (
+              <AlertTriangle className="w-7 h-7" />
+            ) : (
+              <Shuffle className="w-7 h-7" />
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h3
+              id="wb-confirm-title"
+              className="text-2xl font-extrabold text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]"
+            >
+              {title}
+            </h3>
+            <p className="text-slate-900 font-bold text-base sm:text-lg leading-relaxed drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]">
+              {message}
+            </p>
+          </div>
+
+          <div className="flex flex-col-reverse sm:flex-row justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onCancel}
+              disabled={busy}
+              className="wb-btn-secondary flex-1 bg-white/95 border-slate-300 text-slate-900 shadow-sm"
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              disabled={busy}
+              className={`${confirmClass} flex-1`}
+            >
+              {busy ? "Please wait..." : confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
     </div>
