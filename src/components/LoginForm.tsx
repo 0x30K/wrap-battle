@@ -3,7 +3,16 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { Mail, Smartphone, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Mail,
+  Smartphone,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 
 interface LoginFormProps {
   nextPath?: string;
@@ -25,7 +34,7 @@ function friendlyAuthError(message: string): string {
 
 export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   const router = useRouter();
-  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [mode, setMode] = useState<"email" | "password" | "phone">("email");
   const [smsEnabled, setSmsEnabled] = useState(false);
 
   useEffect(() => {
@@ -36,7 +45,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
         if (!active) return;
         const enabled = Boolean(json.smsLoginEnabled);
         setSmsEnabled(enabled);
-        if (!enabled) setMode("email");
+        if (!enabled) setMode((prev) => (prev === "phone" ? "email" : prev));
       })
       .catch(() => {
         // Keep SMS disabled on error
@@ -46,6 +55,8 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
     };
   }, []);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [smsCode, setSmsCode] = useState("");
   const [smsSent, setSmsSent] = useState(false);
@@ -113,6 +124,32 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
     setSmsSent(true);
   }
 
+  async function handlePasswordLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !password) {
+      setError("Please enter both your email address and password.");
+      return;
+    }
+
+    setBusy(true);
+    const supabase = createClient();
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: trimmed,
+      password,
+    });
+    setBusy(false);
+
+    if (authError) {
+      setError("Incorrect email or password. Or switch to Email Link above!");
+      return;
+    }
+
+    router.push(nextPath);
+    router.refresh();
+  }
+
   async function handleVerifySmsCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -170,47 +207,67 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
 
   return (
     <div className="space-y-5">
-      {/* Show Email / Text Message toggle only when superuser enables SMS */}
-      {smsEnabled && (
-        <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("email");
-              setSmsSent(false);
-              setError(null);
-            }}
-            className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
-              mode === "email"
-                ? "bg-white text-red-800 shadow"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Mail className="w-5 h-5" />
-            Email Link
-          </button>
+      {/* Mode toggle: Email Link | Password (+ Text Message when superuser enables SMS) */}
+      <div
+        className={`grid gap-1.5 bg-slate-100 p-1.5 rounded-2xl ${
+          smsEnabled ? "grid-cols-3" : "grid-cols-2"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setMode("email");
+            setSmsSent(false);
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
+            mode === "email"
+              ? "bg-white text-red-800 shadow"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>Email Link</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("password");
+            setSmsSent(false);
+            setError(null);
+          }}
+          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
+            mode === "password"
+              ? "bg-white text-red-800 shadow"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>Password</span>
+        </button>
+        {smsEnabled && (
           <button
             type="button"
             onClick={() => {
               setMode("phone");
               setError(null);
             }}
-            className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
               mode === "phone"
                 ? "bg-white text-red-800 shadow"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Smartphone className="w-5 h-5" />
-            Text Message
+            <Smartphone className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span>Text</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-4 font-bold"
+          className="flex items-start gap-2.5 bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-3.5 font-bold text-sm sm:text-base"
         >
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <span>{error}</span>
@@ -218,7 +275,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
       )}
 
       {mode === "email" ? (
-        <form onSubmit={handleSendEmailLink} className="space-y-4">
+        <form onSubmit={handleSendEmailLink} className="space-y-3 sm:space-y-4">
           <div>
             <label htmlFor="login-email" className="wb-label">
               Your Email Address
@@ -238,8 +295,62 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             <span>{busy ? "Sending link..." : "Send My Sign-In Link"}</span>
             <ArrowRight className="w-5 h-5" />
           </button>
-          <p className="text-center text-slate-600 text-sm font-semibold">
+          <p className="text-center text-slate-600 text-xs sm:text-sm font-semibold">
             Invite-only: only authorized family members can receive a sign-in link.
+          </p>
+        </form>
+      ) : mode === "password" ? (
+        <form onSubmit={handlePasswordLogin} className="space-y-3 sm:space-y-4">
+          <div>
+            <label htmlFor="pw-email" className="wb-label">
+              Your Email Address
+            </label>
+            <input
+              id="pw-email"
+              type="email"
+              autoComplete="email"
+              className="wb-input"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="pw-input" className="wb-label">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="pw-input"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                className="wb-input pr-12"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-5 h-5" />
+                ) : (
+                  <Eye className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+          </div>
+          <button type="submit" disabled={busy} className="wb-btn-primary w-full">
+            <span>{busy ? "Signing in..." : "Sign In"}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
+          <p className="text-center text-slate-600 text-xs sm:text-sm font-semibold">
+            Don&apos;t have a password? Tap <strong>Email Link</strong> above!
           </p>
         </form>
       ) : !smsSent ? (
