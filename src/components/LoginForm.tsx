@@ -10,6 +10,19 @@ interface LoginFormProps {
   initialError?: string;
 }
 
+function friendlyAuthError(message: string): string {
+  const lower = message.toLowerCase();
+  if (
+    lower.includes("signups not allowed") ||
+    lower.includes("user not found") ||
+    lower.includes("not found") ||
+    lower.includes("invalid login")
+  ) {
+    return "That email or phone number isn't on the family list yet. Please ask your family organizer to add you first!";
+  }
+  return message;
+}
+
 export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   const router = useRouter();
   const [mode, setMode] = useState<"email" | "phone">("email");
@@ -24,7 +37,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   async function handleSendEmailLink(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const trimmed = email.trim();
+    const trimmed = email.trim().toLowerCase();
     if (!trimmed) {
       setError("Please type your email address.");
       return;
@@ -37,12 +50,15 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
     )}`;
     const { error: authError } = await supabase.auth.signInWithOtp({
       email: trimmed,
-      options: { emailRedirectTo: redirectTo },
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: redirectTo,
+      },
     });
     setBusy(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(friendlyAuthError(authError.message));
       return;
     }
     setEmailSent(true);
@@ -53,20 +69,25 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
     setError(null);
     const cleaned = phone.trim();
     if (!cleaned) {
-      setError("Please type your cell phone number (with country code, like +1).");
+      setError("Please type your cell phone number.");
       return;
     }
-    const formatted = cleaned.startsWith("+") ? cleaned : `+1${cleaned.replace(/\D/g, "")}`;
+    const formatted = cleaned.startsWith("+")
+      ? cleaned
+      : `+1${cleaned.replace(/\D/g, "")}`;
 
     setBusy(true);
     const supabase = createClient();
     const { error: authError } = await supabase.auth.signInWithOtp({
       phone: formatted,
+      options: {
+        shouldCreateUser: false,
+      },
     });
     setBusy(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(friendlyAuthError(authError.message));
       return;
     }
     setPhone(formatted);
@@ -91,7 +112,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
     setBusy(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(friendlyAuthError(authError.message));
       return;
     }
 
@@ -108,8 +129,8 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
         </h2>
         <p className="text-slate-700 text-lg">
           We sent a one-tap sign-in link to{" "}
-          <strong className="text-slate-900">{email}</strong>. Just open that email and
-          tap the button inside — no password needed!
+          <strong className="text-slate-900">{email}</strong>. Just open that
+          email and tap the button inside — no password needed!
         </p>
         <p className="text-slate-600 text-sm">
           Don&apos;t see it? Check your spam or junk folder.
@@ -197,7 +218,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             <ArrowRight className="w-5 h-5" />
           </button>
           <p className="text-center text-slate-600 text-sm font-semibold">
-            No password to remember. We&apos;ll email you a single tap-to-enter link.
+            Invite-only: only authorized family members can receive a sign-in link.
           </p>
         </form>
       ) : !smsSent ? (
@@ -222,7 +243,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             <ArrowRight className="w-5 h-5" />
           </button>
           <p className="text-center text-slate-600 text-sm font-semibold">
-            Requires SMS enabled in your Supabase Auth settings.
+            Invite-only: only authorized family members can receive a code.
           </p>
         </form>
       ) : (

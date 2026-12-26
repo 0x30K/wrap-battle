@@ -6,19 +6,23 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Exchange } from "@/lib/types";
 import { formatFriendlyDate, FESTIVE_AVATARS } from "@/lib/format";
+import { isAdminOrSuperuser, type AppRole } from "@/lib/roles";
 import { Gift, Plus, Ticket, Calendar, ArrowRight, AlertCircle } from "lucide-react";
 
 interface HomeHubProps {
   userId: string;
   defaultDisplayName: string;
   exchanges: Exchange[];
+  appRole: AppRole;
 }
 
 export function HomeHub({
   userId,
   defaultDisplayName,
   exchanges,
+  appRole,
 }: HomeHubProps) {
+  const canManage = isAdminOrSuperuser(appRole);
   const router = useRouter();
   const supabase = createClient();
 
@@ -171,7 +175,8 @@ export function HomeHub({
         </form>
       </section>
 
-      {/* Start a new exchange */}
+      {/* Start a new exchange (Admins & Superuser only) */}
+      {canManage && (
       <section className="wb-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -286,6 +291,7 @@ export function HomeHub({
           </form>
         )}
       </section>
+      )}
     </main>
   );
 }

@@ -134,3 +134,57 @@ body {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
+
+/* Splash screen animations */
+@keyframes wb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.45));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 24px 48px rgba(251, 191, 36, 0.35));
+  }
+}
+
+@keyframes wb-fade {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes wb-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-wb-pulse {
+  animation: wb-pulse 3.2s ease-in-out infinite;
+}
+
+.animate-wb-fade {
+  animation: wb-fade 2.6s ease-in-out infinite;
+}
+
+.animate-wb-pop {
+  animation: wb-pop 280ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-wb-pulse,
+  .animate-wb-fade,
+  .animate-wb-pop {
+    animation: none;
+  }
+}

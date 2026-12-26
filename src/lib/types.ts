@@ -1,9 +1,12 @@
+import type { AppRole } from "@/lib/roles";
+
 export interface Profile {
   id: string;
   display_name: string;
   email: string | null;
   phone: string | null;
   avatar_emoji: string;
+  app_role?: AppRole;
   created_at: string;
 }
 

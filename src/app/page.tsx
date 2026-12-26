@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/format";
+import { isSuperuser, type AppRole } from "@/lib/roles";
 import { SetupNotice } from "@/components/SetupNotice";
+import { SplashLogin } from "@/components/SplashLogin";
 import { BrandHeader } from "@/components/BrandHeader";
 import { HomeHub } from "@/components/HomeHub";
 import type { Exchange } from "@/lib/types";
@@ -17,13 +18,13 @@ export default async function HomePage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    return <SplashLogin nextPath="/" />;
   }
 
   const [profileRes, exchangesRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name")
+      .select("display_name, app_role")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -31,6 +32,10 @@ export default async function HomePage() {
       .select("*")
       .order("created_at", { ascending: false }),
   ]);
+
+  const appRole: AppRole = isSuperuser(profileRes.data?.app_role, user.email)
+    ? "superuser"
+    : (profileRes.data?.app_role as AppRole) || "member";
 
   const defaultDisplayName =
     profileRes.data?.display_name ||
@@ -40,11 +45,12 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen">
-      <BrandHeader userName={defaultDisplayName} />
+      <BrandHeader userName={defaultDisplayName} appRole={appRole} />
       <HomeHub
         userId={user.id}
         defaultDisplayName={defaultDisplayName}
         exchanges={exchanges}
+        appRole={appRole}
       />
     </div>
   );

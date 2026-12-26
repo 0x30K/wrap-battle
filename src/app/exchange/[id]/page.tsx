@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/format";
+import { isSuperuser, type AppRole } from "@/lib/roles";
 import { SetupNotice } from "@/components/SetupNotice";
 import { BrandHeader } from "@/components/BrandHeader";
 import { ExchangeDashboard } from "@/components/ExchangeDashboard";
@@ -60,10 +61,14 @@ export default async function ExchangePage({
         .maybeSingle(),
       supabase
         .from("profiles")
-        .select("display_name")
+        .select("display_name, app_role")
         .eq("id", user.id)
         .maybeSingle(),
     ]);
+
+  const appRole: AppRole = isSuperuser(profileRes.data?.app_role, user.email)
+    ? "superuser"
+    : (profileRes.data?.app_role as AppRole) || "member";
 
   const exchange = exRes.data as Exchange | null;
   if (!exchange) {
@@ -100,7 +105,7 @@ export default async function ExchangePage({
 
   return (
     <div className="min-h-screen">
-      <BrandHeader userName={displayName} backHref="/" />
+      <BrandHeader userName={displayName} backHref="/" appRole={appRole} />
       <ExchangeDashboard
         exchangeId={exchangeId}
         currentUserId={user.id}

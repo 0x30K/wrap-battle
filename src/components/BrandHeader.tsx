@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LogOut, ArrowLeft } from "lucide-react";
+import { LogOut, ArrowLeft, Shield } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { isAdminOrSuperuser, type AppRole } from "@/lib/roles";
 
 interface BrandHeaderProps {
   userName?: string | null;
   backHref?: string;
   backLabel?: string;
   showSignOut?: boolean;
+  appRole?: AppRole | null;
 }
 
 export function BrandHeader({
@@ -18,6 +20,7 @@ export function BrandHeader({
   backHref,
   backLabel = "All Exchanges",
   showSignOut = true,
+  appRole,
 }: BrandHeaderProps) {
   const router = useRouter();
 
@@ -57,9 +60,18 @@ export function BrandHeader({
           </Link>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {isAdminOrSuperuser(appRole) && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400/25 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100 font-bold text-sm transition"
+            >
+              <Shield className="w-4 h-4" />
+              <span>Admin</span>
+            </Link>
+          )}
           {userName && (
-            <span className="text-white/95 font-bold text-sm sm:text-base bg-white/10 px-3.5 py-1.5 rounded-full">
+            <span className="text-white/95 font-bold text-sm sm:text-base bg-white/10 px-3.5 py-1.5 rounded-full hidden sm:inline">
               Hi, {userName}
             </span>
           )}
