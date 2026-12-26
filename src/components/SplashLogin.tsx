@@ -148,7 +148,7 @@ export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) 
             className="w-72 sm:w-96 md:w-[420px] h-auto object-contain animate-wb-pulse select-none"
             priority
           />
-          <span className="animate-wb-fade text-white font-extrabold text-2xl sm:text-3xl tracking-wide drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)] bg-slate-950/45 border border-white/30 px-8 py-3 rounded-full backdrop-blur-sm">
+          <span className="animate-wb-fade text-white font-extrabold text-2xl sm:text-3xl tracking-wide drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]">
             Click to Login
           </span>
         </button>
