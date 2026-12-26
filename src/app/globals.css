@@ -169,6 +169,30 @@ body {
   }
 }
 
+@keyframes wb-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.82);
+  }
+  20% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+  42% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  65% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+  85% {
+    opacity: 0.18;
+    transform: scale(0.86);
+  }
+}
+
 .animate-wb-pulse {
   animation: wb-pulse 3.2s ease-in-out infinite;
 }
@@ -181,10 +205,19 @@ body {
   animation: wb-pop 280ms ease-out forwards;
 }
 
+.animate-wb-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: wb-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-wb-pulse,
   .animate-wb-fade,
-  .animate-wb-pop {
+  .animate-wb-pop,
+  .animate-wb-twinkle {
     animation: none;
   }
 }

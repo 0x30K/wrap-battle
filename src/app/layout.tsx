@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
+import { FestiveBackground } from "@/components/FestiveBackground";
 import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import "./globals.css";
 
@@ -23,15 +24,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={nunito.variable}>
       <body className="font-sans antialiased text-slate-900 min-h-screen overflow-x-hidden">
-        {/* Festive snowy night background with gentle readability scrim */}
+        {/* Festive snowy night background with twinkling string lights & readability scrim */}
+        <FestiveBackground />
         <div
           aria-hidden="true"
-          className="fixed inset-0 -z-20 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/snowy-bg.png')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/60 via-slate-950/45 to-slate-950/75 backdrop-blur-[1px]"
+          className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/55 via-slate-950/42 to-slate-950/72 backdrop-blur-[1px]"
         />
         <SnowfallCanvas />
         {children}
