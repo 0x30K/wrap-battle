@@ -15,7 +15,7 @@ export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) 
   const [showLogin, setShowLogin] = useState(Boolean(initialError));
 
   return (
-    <main className="relative min-h-screen w-full flex flex-col items-center justify-center p-4 overflow-hidden">
+    <main className="relative h-dvh w-full flex flex-col items-center justify-center p-4 overflow-hidden overscroll-none">
       {/* Speaker Toggle — Upper Right (auto-plays playlist on splash screen) */}
       <MusicToggle autoPlay={true} />
 
@@ -38,7 +38,7 @@ export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) 
           </span>
         </button>
       ) : (
-        <div className="wb-card animate-wb-pop relative w-full max-w-lg rounded-3xl p-6 sm:p-8 space-y-5">
+        <div className="wb-card animate-wb-pop relative w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl p-6 sm:p-8 space-y-5">
           <button
             type="button"
             onClick={() => setShowLogin(false)}
