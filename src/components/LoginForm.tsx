@@ -141,17 +141,17 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
 
   if (emailSent) {
     return (
-      <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-6 text-center space-y-3">
-        <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-        <h2 className="text-2xl font-extrabold text-emerald-950">
+      <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 sm:p-6 text-center space-y-2 sm:space-y-3">
+        <CheckCircle2 className="w-9 h-9 sm:w-12 sm:h-12 text-emerald-600 mx-auto" />
+        <h2 className="text-xl sm:text-2xl font-extrabold text-emerald-950">
           Check your email!
         </h2>
-        <p className="text-slate-700 text-lg">
-          We sent a one-tap sign-in link to{" "}
-          <strong className="text-slate-900">{email}</strong>. Just open that
-          email and tap the button inside — no password needed!
+        <p className="text-slate-700 text-sm sm:text-lg leading-snug sm:leading-relaxed">
+          We sent a sign-in link to{" "}
+          <strong className="text-slate-900 break-all">{email}</strong>. Open it
+          and tap the button — no password needed!
         </p>
-        <p className="text-slate-600 text-sm">
+        <p className="text-slate-600 text-xs sm:text-sm">
           Don&apos;t see it? Check your spam or junk folder.
         </p>
         <button
@@ -160,7 +160,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             setEmailSent(false);
             setError(null);
           }}
-          className="wb-btn-secondary mt-2"
+          className="wb-btn-secondary min-h-[42px] sm:min-h-[48px] py-2 text-sm sm:text-base mt-1"
         >
           Use a different email
         </button>
