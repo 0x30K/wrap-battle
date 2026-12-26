@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
+import { SnowfallCanvas } from "@/components/SnowfallCanvas";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -32,6 +33,7 @@ export default function RootLayout({
           aria-hidden="true"
           className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/60 via-slate-950/45 to-slate-950/75 backdrop-blur-[1px]"
         />
+        <SnowfallCanvas />
         {children}
       </body>
     </html>
