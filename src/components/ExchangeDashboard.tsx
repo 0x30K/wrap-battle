@@ -11,6 +11,7 @@ import type {
   Assignment,
 } from "@/lib/types";
 import { formatFriendlyDate, normalizeUrl, FESTIVE_AVATARS } from "@/lib/format";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import {
   Calendar,
   Clock,
@@ -75,6 +76,13 @@ export function ExchangeDashboard({
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone: "primary" | "danger" | "green";
+    action: () => Promise<void>;
+  } | null>(null);
 
   // Add wishlist item form
   const [itemTitle, setItemTitle] = useState("");
@@ -210,17 +218,25 @@ export function ExchangeDashboard({
     await refreshData();
   }
 
-  async function handleDeleteItem(itemId: string) {
-    if (!window.confirm("Remove this item from your wishlist?")) return;
-    setBusy(true);
-    const { error } = await supabase.from("wishlist_items").delete().eq("id", itemId);
-    setBusy(false);
-    if (error) {
-      showMessage("err", error.message);
-      return;
-    }
-    showMessage("ok", "Removed from your wishlist.");
-    await refreshData();
+  function handleDeleteItem(itemId: string) {
+    setConfirmState({
+      title: "Remove Gift Idea?",
+      message: "Are you sure you want to remove this item from your wishlist?",
+      confirmLabel: "Yes, Remove",
+      tone: "danger",
+      action: async () => {
+        setBusy(true);
+        const { error } = await supabase.from("wishlist_items").delete().eq("id", itemId);
+        setBusy(false);
+        setConfirmState(null);
+        if (error) {
+          showMessage("err", error.message);
+          return;
+        }
+        showMessage("ok", "Removed from your wishlist.");
+        await refreshData();
+      },
+    });
   }
 
   async function handleToggleClaim(item: WishlistItem) {
@@ -317,24 +333,32 @@ export function ExchangeDashboard({
     await refreshData();
   }
 
-  async function handleRemoveMember(member: ExchangeMember) {
+  function handleRemoveMember(member: ExchangeMember) {
     if (member.user_id === currentUserId) {
       showMessage("err", "As the host, you can't remove yourself.");
       return;
     }
-    if (!window.confirm(`Remove ${member.display_name} from this exchange?`)) return;
-    setBusy(true);
-    const { error } = await supabase
-      .from("exchange_members")
-      .delete()
-      .eq("id", member.id);
-    setBusy(false);
-    if (error) {
-      showMessage("err", error.message);
-      return;
-    }
-    showMessage("ok", `Removed ${member.display_name}.`);
-    await refreshData();
+    setConfirmState({
+      title: `Remove ${member.display_name}?`,
+      message: `Are you sure you want to remove ${member.display_name} from this gift exchange?`,
+      confirmLabel: "Yes, Remove",
+      tone: "danger",
+      action: async () => {
+        setBusy(true);
+        const { error } = await supabase
+          .from("exchange_members")
+          .delete()
+          .eq("id", member.id);
+        setBusy(false);
+        setConfirmState(null);
+        if (error) {
+          showMessage("err", error.message);
+          return;
+        }
+        showMessage("ok", `Removed ${member.display_name}.`);
+        await refreshData();
+      },
+    });
   }
 
   async function handleAddExclusion(e: React.FormEvent) {
@@ -380,52 +404,59 @@ export function ExchangeDashboard({
     await refreshData();
   }
 
-  async function handleDrawNames() {
+  function handleDrawNames() {
     if (members.length < 2) {
       showMessage("err", "Add at least 2 people before drawing names.");
       return;
     }
-    const confirmed = window.confirm(
-      exchange.is_drawn
-        ? "Re-draw all names? Everyone will get a new secret person."
-        : `Ready to draw names for ${members.length} people? Nobody (not even you!) will be able to peek at everyone else's match.`
-    );
-    if (!confirmed) return;
-
-    setBusy(true);
-    const { error } = await supabase.rpc("run_exchange_draw", {
-      p_exchange_id: exchangeId,
+    setConfirmState({
+      title: exchange.is_drawn ? "Re-Draw All Names?" : "Draw Secret Santa Names?",
+      message: exchange.is_drawn
+        ? "Everyone will get a brand-new secret person. Your previous matches will be replaced."
+        : `Ready to draw names for ${members.length} people? Nobody (not even you!) will be able to peek at everyone else's match.`,
+      confirmLabel: exchange.is_drawn ? "Yes, Re-Draw" : "Yes, Draw Names!",
+      tone: "green",
+      action: async () => {
+        setBusy(true);
+        const { error } = await supabase.rpc("run_exchange_draw", {
+          p_exchange_id: exchangeId,
+        });
+        setBusy(false);
+        setConfirmState(null);
+        if (error) {
+          showMessage("err", error.message);
+          return;
+        }
+        setRevealMatch(false);
+        showMessage("ok", "Names are drawn! Head to Home to reveal who you got.");
+        await refreshData();
+        setTab("home");
+      },
     });
-    setBusy(false);
-    if (error) {
-      showMessage("err", error.message);
-      return;
-    }
-    setRevealMatch(false);
-    showMessage("ok", "Names are drawn! Head to Home to reveal who you got.");
-    await refreshData();
-    setTab("home");
   }
 
-  async function handleResetDraw() {
-    if (
-      !window.confirm(
-        "Reset the draw? This clears everyone's secret match until you draw again."
-      )
-    )
-      return;
-    setBusy(true);
-    const { error } = await supabase.rpc("reset_exchange_draw", {
-      p_exchange_id: exchangeId,
+  function handleResetDraw() {
+    setConfirmState({
+      title: "Reset the Draw?",
+      message: "This clears everyone's secret match until you draw names again.",
+      confirmLabel: "Yes, Reset Draw",
+      tone: "danger",
+      action: async () => {
+        setBusy(true);
+        const { error } = await supabase.rpc("reset_exchange_draw", {
+          p_exchange_id: exchangeId,
+        });
+        setBusy(false);
+        setConfirmState(null);
+        if (error) {
+          showMessage("err", error.message);
+          return;
+        }
+        setRevealMatch(false);
+        showMessage("ok", "The draw has been reset.");
+        await refreshData();
+      },
     });
-    setBusy(false);
-    if (error) {
-      showMessage("err", error.message);
-      return;
-    }
-    setRevealMatch(false);
-    showMessage("ok", "The draw has been reset.");
-    await refreshData();
   }
 
   const myItems = myMember ? items.filter((i) => i.member_id === myMember.id) : [];
@@ -1307,6 +1338,19 @@ export function ExchangeDashboard({
           </section>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ""}
+        message={confirmState?.message ?? ""}
+        confirmLabel={confirmState?.confirmLabel}
+        tone={confirmState?.tone}
+        busy={busy}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => {
+          confirmState?.action();
+        }}
+      />
     </div>
   );
 }

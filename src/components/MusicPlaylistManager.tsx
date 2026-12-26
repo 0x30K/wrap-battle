@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { PlaylistSong } from "@/lib/types";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import {
   Music,
   Upload,
@@ -30,6 +31,7 @@ export function MusicPlaylistManager({
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+  const [pendingSong, setPendingSong] = useState<PlaylistSong | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -114,8 +116,13 @@ export function MusicPlaylistManager({
     await loadSongs();
   }
 
-  async function handleDelete(song: PlaylistSong) {
-    if (!window.confirm(`Remove "${song.title}" from the playlist?`)) return;
+  function handleDelete(song: PlaylistSong) {
+    setPendingSong(song);
+  }
+
+  async function confirmDeleteSong() {
+    if (!pendingSong) return;
+    const song = pendingSong;
 
     if (previewId === song.id) {
       audioRef.current?.pause();
@@ -128,6 +135,7 @@ export function MusicPlaylistManager({
     });
     const json = (await res.json()) as { error?: string };
     setBusy(false);
+    setPendingSong(null);
     if (!res.ok) {
       showMessage("err", json.error || "Could not remove song.");
       return;
@@ -320,6 +328,17 @@ export function MusicPlaylistManager({
           ))}
         </ul>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingSong)}
+        title={`Remove "${pendingSong?.title ?? "Song"}"?`}
+        message="This song will be removed from the splash screen playlist."
+        confirmLabel="Yes, Remove"
+        tone="danger"
+        busy={busy}
+        onCancel={() => setPendingSong(null)}
+        onConfirm={confirmDeleteSong}
+      />
     </section>
   );
 }

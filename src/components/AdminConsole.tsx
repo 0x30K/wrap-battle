@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import type { Profile } from "@/lib/types";
 import type { AppRole } from "@/lib/roles";
 import { MusicPlaylistManager } from "@/components/MusicPlaylistManager";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import {
   Shield,
   Crown,
@@ -38,6 +39,7 @@ export function AdminConsole({
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+  const [pendingDelete, setPendingDelete] = useState<Profile | null>(null);
 
   // Add user form
   const [displayName, setDisplayName] = useState("");
@@ -159,21 +161,20 @@ export function AdminConsole({
     await loadUsers();
   }
 
-  async function handleDeleteUser(target: Profile) {
-    if (
-      !window.confirm(
-        `Remove ${target.display_name || target.email || "this person"}? They will no longer be able to sign in.`
-      )
-    ) {
-      return;
-    }
+  function handleDeleteUser(target: Profile) {
+    setPendingDelete(target);
+  }
+
+  async function confirmDeleteUser() {
+    if (!pendingDelete) return;
     setBusy(true);
     const res = await fetch(
-      `/api/admin/users?userId=${encodeURIComponent(target.id)}`,
+      `/api/admin/users?userId=${encodeURIComponent(pendingDelete.id)}`,
       { method: "DELETE" }
     );
     const json = (await res.json()) as { error?: string };
     setBusy(false);
+    setPendingDelete(null);
     if (!res.ok) {
       showMessage("err", json.error || "Could not remove user.");
       return;
@@ -481,6 +482,17 @@ export function AdminConsole({
 
       {/* Background Music Playlist Manager */}
       <MusicPlaylistManager adminKeyConfigured={adminKeyConfigured} />
+
+      <ConfirmModal
+        open={Boolean(pendingDelete)}
+        title={`Remove ${pendingDelete?.display_name || pendingDelete?.email || "User"}?`}
+        message="They will no longer be able to sign in to Wrap Battle."
+        confirmLabel="Yes, Remove"
+        tone="danger"
+        busy={busy}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={confirmDeleteUser}
+      />
     </main>
   );
 }
