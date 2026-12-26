@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Users,
   KeyRound,
+  Smartphone,
 } from "lucide-react";
 
 interface AdminConsoleProps {
@@ -40,6 +41,7 @@ export function AdminConsole({
     null
   );
   const [pendingDelete, setPendingDelete] = useState<Profile | null>(null);
+  const [smsLoginEnabled, setSmsLoginEnabled] = useState(false);
 
   // Add user form
   const [displayName, setDisplayName] = useState("");
@@ -77,7 +79,38 @@ export function AdminConsole({
 
   useEffect(() => {
     loadUsers();
-  }, [loadUsers]);
+    if (isSuper) {
+      fetch("/api/settings")
+        .then((res) => res.json())
+        .then((json: { smsLoginEnabled?: boolean }) => {
+          setSmsLoginEnabled(Boolean(json.smsLoginEnabled));
+        })
+        .catch(() => {});
+    }
+  }, [loadUsers, isSuper]);
+
+  async function handleToggleSmsLogin() {
+    const next = !smsLoginEnabled;
+    setBusy(true);
+    const res = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ smsLoginEnabled: next }),
+    });
+    const json = (await res.json()) as { error?: string; smsLoginEnabled?: boolean };
+    setBusy(false);
+    if (!res.ok) {
+      showMessage("err", json.error || "Could not update SMS setting.");
+      return;
+    }
+    setSmsLoginEnabled(Boolean(json.smsLoginEnabled));
+    showMessage(
+      "ok",
+      next
+        ? "Text message (SMS) login is now ON on the login page."
+        : "Text message (SMS) login is now OFF (email only)."
+    );
+  }
 
   async function handleAddUser(e: React.FormEvent) {
     e.preventDefault();
@@ -479,6 +512,42 @@ export function AdminConsole({
           </ul>
         )}
       </section>
+
+      {/* Superuser Sign-In Settings */}
+      {isSuper && (
+        <section className="wb-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <Smartphone className="w-5 h-5 text-red-700" />
+              Text Message (SMS) Login
+            </h2>
+            <p className="text-slate-600 text-base">
+              Keep this <strong>OFF</strong> until you connect an SMS provider (like
+              Twilio) in Supabase Auth. When OFF, the login screen only shows Email
+              Link so family members don&apos;t hit an error.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={smsLoginEnabled}
+            onClick={handleToggleSmsLogin}
+            disabled={busy || !adminKeyConfigured}
+            className={`relative inline-flex items-center gap-2.5 min-h-[48px] px-5 rounded-full font-extrabold text-base border-2 transition cursor-pointer shrink-0 disabled:opacity-50 ${
+              smsLoginEnabled
+                ? "bg-emerald-700 border-emerald-800 text-white"
+                : "bg-slate-200 border-slate-300 text-slate-800"
+            }`}
+          >
+            <span
+              className={`w-3.5 h-3.5 rounded-full ${
+                smsLoginEnabled ? "bg-amber-300" : "bg-slate-500"
+              }`}
+            />
+            <span>{smsLoginEnabled ? "SMS Enabled" : "SMS Disabled"}</span>
+          </button>
+        </section>
+      )}
 
       {/* Background Music Playlist Manager */}
       <MusicPlaylistManager adminKeyConfigured={adminKeyConfigured} />

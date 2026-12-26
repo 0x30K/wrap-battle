@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Mail, Smartphone, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
@@ -26,6 +26,25 @@ function friendlyAuthError(message: string): string {
 export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   const router = useRouter();
   const [mode, setMode] = useState<"email" | "phone">("email");
+  const [smsEnabled, setSmsEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((json: { smsLoginEnabled?: boolean }) => {
+        if (!active) return;
+        const enabled = Boolean(json.smsLoginEnabled);
+        setSmsEnabled(enabled);
+        if (!enabled) setMode("email");
+      })
+      .catch(() => {
+        // Keep SMS disabled on error
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [smsCode, setSmsCode] = useState("");
@@ -151,40 +170,42 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
 
   return (
     <div className="space-y-5">
-      {/* Simple toggle: Email vs Text Message */}
-      <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("email");
-            setSmsSent(false);
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
-            mode === "email"
-              ? "bg-white text-red-800 shadow"
-              : "text-slate-600 hover:text-slate-900"
-          }`}
-        >
-          <Mail className="w-5 h-5" />
-          Email Link
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("phone");
-            setError(null);
-          }}
-          className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
-            mode === "phone"
-              ? "bg-white text-red-800 shadow"
-              : "text-slate-600 hover:text-slate-900"
-          }`}
-        >
-          <Smartphone className="w-5 h-5" />
-          Text Message
-        </button>
-      </div>
+      {/* Show Email / Text Message toggle only when superuser enables SMS */}
+      {smsEnabled && (
+        <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("email");
+              setSmsSent(false);
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
+              mode === "email"
+                ? "bg-white text-red-800 shadow"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Mail className="w-5 h-5" />
+            Email Link
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("phone");
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-2 min-h-[48px] rounded-xl font-extrabold text-base transition cursor-pointer ${
+              mode === "phone"
+                ? "bg-white text-red-800 shadow"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Smartphone className="w-5 h-5" />
+            Text Message
+          </button>
+        </div>
+      )}
 
       {error && (
         <div
