@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --surface: #fffdf8;
+  --surface-muted: #f5f0e6;
+  --cranberry: #b91c1c;
+  --cranberry-dark: #991b1b;
+  --pine: #166534;
+  --pine-dark: #14532d;
+  --gold: #d97706;
+}
+
+body {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+/* Warm high-contrast card surface so text is effortlessly readable over the snowy background */
+.wb-card {
+  background: rgba(255, 253, 248, 0.96);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
+}
+
+.wb-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background-color: var(--cranberry);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.3);
+  cursor: pointer;
+}
+
+.wb-btn-primary:hover:not(:disabled) {
+  background-color: var(--cranberry-dark);
+  transform: translateY(-1px);
+}
+
+.wb-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wb-btn-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background-color: var(--pine);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  transition: background-color 150ms ease, transform 120ms ease;
+  box-shadow: 0 6px 16px rgba(22, 101, 52, 0.28);
+  cursor: pointer;
+}
+
+.wb-btn-green:hover:not(:disabled) {
+  background-color: var(--pine-dark);
+  transform: translateY(-1px);
+}
+
+.wb-btn-green:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.wb-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.65rem 1.25rem;
+  border-radius: 0.9rem;
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 2px solid #cbd5e1;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.wb-btn-secondary:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.wb-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background-color: #ffffff;
+  border: 2px solid #cbd5e1;
+  color: #0f172a;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.wb-input:focus {
+  outline: none;
+  border-color: var(--cranberry);
+  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.14);
+}
+
+.wb-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+/* Focus visibility for keyboard and accessibility */
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
