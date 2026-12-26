@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Exchange,
@@ -72,7 +72,6 @@ export function ExchangeDashboard({
   const [assignment, setAssignment] = useState<Assignment | null>(initialAssignment);
 
   const [revealMatch, setRevealMatch] = useState(false);
-  const [selectedMemberId, setSelectedMemberId] = useState<string>("");
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,16 +110,9 @@ export function ExchangeDashboard({
 
   const isHost = exchange.host_id === currentUserId;
   const myMember = members.find((m) => m.user_id === currentUserId) ?? null;
-  const otherMembers = members.filter((m) => m.user_id !== currentUserId);
   const myReceiver = assignment
     ? members.find((m) => m.id === assignment.receiver_member_id) ?? null
     : null;
-
-  useEffect(() => {
-    if (!selectedMemberId && otherMembers.length > 0) {
-      setSelectedMemberId(myReceiver?.id ?? otherMembers[0].id);
-    }
-  }, [otherMembers, selectedMemberId, myReceiver]);
 
   const showMessage = (type: "ok" | "err", text: string) => {
     setNotice({ type, text });
@@ -467,9 +459,8 @@ export function ExchangeDashboard({
   }
 
   const myItems = myMember ? items.filter((i) => i.member_id === myMember.id) : [];
-  const selectedMember = otherMembers.find((m) => m.id === selectedMemberId) ?? null;
-  const selectedMemberItems = selectedMember
-    ? items.filter((i) => i.member_id === selectedMember.id)
+  const matchItems = myReceiver
+    ? items.filter((i) => i.member_id === myReceiver.id)
     : [];
 
   const memberNameById = (id: string) =>
@@ -510,7 +501,7 @@ export function ExchangeDashboard({
           active={tab === "family"}
           onClick={() => setTab("family")}
           icon={<Users className="w-5 h-5" />}
-          label="Family Lists"
+          label="My Match's List"
         />
         {isHost && (
           <TabButton
@@ -611,7 +602,7 @@ export function ExchangeDashboard({
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedMemberId(myReceiver.id);
+                      setRevealMatch(true);
                       setTab("family");
                     }}
                     className="wb-btn-green"
@@ -882,152 +873,165 @@ export function ExchangeDashboard({
         </div>
       )}
 
-      {/* ==================== FAMILY LISTS TAB ==================== */}
+      {/* ==================== MY MATCH'S LIST TAB ==================== */}
       {tab === "family" && (
         <div className="space-y-5">
           <section className="wb-card rounded-3xl p-6 sm:p-8 space-y-5">
-            <div>
-              <h2 className="text-2xl font-extrabold text-slate-900">
-                Pick a Family Member
-              </h2>
-              <p className="text-slate-700 text-base mt-1">
-                Tap anyone&apos;s name to see what they asked for. When you buy a gift,
-                tap <strong>&ldquo;I Bought This&rdquo;</strong> so nobody buys a
-                duplicate!
-              </p>
-            </div>
-
-            {otherMembers.length === 0 ? (
-              <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-700 font-bold text-lg">
-                Nobody else has joined yet. Share your invite link from the Home tab!
+            {!exchange.is_drawn ? (
+              <div className="text-center space-y-3 py-6">
+                <p className="text-5xl" aria-hidden="true">
+                  🎄
+                </p>
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  Names haven&apos;t been drawn yet
+                </h2>
+                <p className="text-slate-700 text-lg max-w-lg mx-auto">
+                  Once the host draws names, you&apos;ll see your Secret Santa
+                  person&apos;s wishlist right here. Nobody else&apos;s list is shown!
+                </p>
+              </div>
+            ) : !myReceiver ? (
+              <div className="text-center space-y-3 py-6">
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  Your match isn&apos;t ready yet
+                </h2>
+                <p className="text-slate-700 text-lg">
+                  You joined after names were drawn. Ask the host to re-draw when
+                  everyone is ready!
+                </p>
+              </div>
+            ) : !revealMatch ? (
+              <div className="text-center space-y-4 py-6">
+                <p className="text-5xl" aria-hidden="true">
+                  🎁
+                </p>
+                <h2 className="text-2xl font-extrabold text-slate-900">
+                  Ready to see your person&apos;s wishlist?
+                </h2>
+                <p className="text-slate-700 text-lg max-w-md mx-auto">
+                  Make sure nobody is peeking over your shoulder, then tap below to
+                  reveal your match and their gift ideas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRevealMatch(true)}
+                  className="wb-btn-primary text-xl px-8 py-4"
+                >
+                  <Eye className="w-6 h-6" />
+                  Reveal My Match &amp; Wishlist
+                </button>
               </div>
             ) : (
-              <>
-                <div className="flex flex-wrap gap-2.5">
-                  {otherMembers.map((member) => {
-                    const isSelected = member.id === selectedMemberId;
-                    const isMyMatch = myReceiver?.id === member.id && revealMatch;
-                    return (
-                      <button
-                        key={member.id}
-                        type="button"
-                        onClick={() => setSelectedMemberId(member.id)}
-                        className={`inline-flex items-center gap-2 px-4 py-3 rounded-2xl font-extrabold text-base border-2 transition cursor-pointer ${
-                          isSelected
-                            ? "bg-red-700 text-white border-red-800 shadow-md"
-                            : "bg-white text-slate-800 border-slate-300 hover:border-red-400"
-                        }`}
-                      >
-                        <span aria-hidden="true">{member.avatar_emoji}</span>
-                        <span>{member.display_name}</span>
-                        {isMyMatch && (
-                          <span className="text-xs bg-amber-300 text-amber-950 px-2 py-0.5 rounded-full">
-                            Your Match
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+                      <span aria-hidden="true">{myReceiver.avatar_emoji}</span>
+                      <span>{myReceiver.display_name}&apos;s Wishlist</span>
+                    </h2>
+                    <p className="text-slate-600 text-base mt-0.5">
+                      Only you can see this list. Tap{" "}
+                      <strong>&ldquo;I Bought This&rdquo;</strong> to keep track!
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRevealMatch(false)}
+                    className="wb-btn-secondary"
+                  >
+                    <EyeOff className="w-4 h-4" />
+                    Hide
+                  </button>
                 </div>
 
-                {selectedMember && (
-                  <div className="pt-3 border-t-2 border-slate-200 space-y-4">
-                    <h3 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-                      <span aria-hidden="true">{selectedMember.avatar_emoji}</span>
-                      <span>{selectedMember.display_name}&apos;s Wishlist</span>
-                    </h3>
-
-                    {selectedMemberItems.length === 0 ? (
-                      <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-600 font-bold text-lg">
-                        {selectedMember.display_name} hasn&apos;t added any gift ideas
-                        yet.
-                      </div>
-                    ) : (
-                      <ul className="space-y-3">
-                        {selectedMemberItems.map((item) => {
-                          const claim = claims.find((c) => c.item_id === item.id);
-                          const claimedByMe = claim?.claimed_by_user_id === currentUserId;
-                          const claimedByOther = Boolean(claim && !claimedByMe);
-
-                          return (
-                            <li
-                              key={item.id}
-                              className={`rounded-2xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                                claim
-                                  ? "bg-emerald-50/70 border-emerald-300"
-                                  : "bg-white border-slate-200"
-                              }`}
-                            >
-                              <div className="space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span
-                                    className={`text-xl font-extrabold ${
-                                      claim
-                                        ? "text-slate-700 line-through decoration-2"
-                                        : "text-slate-900"
-                                    }`}
-                                  >
-                                    {item.title}
-                                  </span>
-                                  <PriorityBadge priority={item.priority} />
-                                </div>
-                                {item.price_note && (
-                                  <p className="text-slate-700 font-semibold">
-                                    {item.price_note}
-                                  </p>
-                                )}
-                                {item.notes && (
-                                  <p className="text-slate-600">{item.notes}</p>
-                                )}
-                                {item.url && (
-                                  <a
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-red-700 hover:text-red-900 font-bold underline underline-offset-2 pt-1"
-                                  >
-                                    <ExternalLink className="w-4 h-4" />
-                                    Open Website Link
-                                  </a>
-                                )}
-                              </div>
-
-                              <div className="shrink-0">
-                                {claimedByOther ? (
-                                  <span className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-base border border-emerald-300">
-                                    <Check className="w-5 h-5" />
-                                    Already Bought
-                                  </span>
-                                ) : claimedByMe ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleClaim(item)}
-                                    disabled={busy}
-                                    className="wb-btn-secondary border-emerald-500 text-emerald-900 bg-emerald-50 hover:bg-emerald-100"
-                                  >
-                                    <Check className="w-5 h-5 text-emerald-700" />
-                                    You Bought This (Undo)
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleClaim(item)}
-                                    disabled={busy}
-                                    className="wb-btn-green"
-                                  >
-                                    <Heart className="w-5 h-5" />
-                                    I Bought This
-                                  </button>
-                                )}
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
+                {matchItems.length === 0 ? (
+                  <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-600 font-bold text-lg">
+                    {myReceiver.display_name} hasn&apos;t added any gift ideas yet.
                   </div>
+                ) : (
+                  <ul className="space-y-3">
+                    {matchItems.map((item) => {
+                      const claim = claims.find((c) => c.item_id === item.id);
+                      const claimedByMe = claim?.claimed_by_user_id === currentUserId;
+                      const claimedByOther = Boolean(claim && !claimedByMe);
+
+                      return (
+                        <li
+                          key={item.id}
+                          className={`rounded-2xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                            claim
+                              ? "bg-emerald-50/70 border-emerald-300"
+                              : "bg-white border-slate-200"
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`text-xl font-extrabold ${
+                                  claim
+                                    ? "text-slate-700 line-through decoration-2"
+                                    : "text-slate-900"
+                                }`}
+                              >
+                                {item.title}
+                              </span>
+                              <PriorityBadge priority={item.priority} />
+                            </div>
+                            {item.price_note && (
+                              <p className="text-slate-700 font-semibold">
+                                {item.price_note}
+                              </p>
+                            )}
+                            {item.notes && (
+                              <p className="text-slate-600">{item.notes}</p>
+                            )}
+                            {item.url && (
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-red-700 hover:text-red-900 font-bold underline underline-offset-2 pt-1"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                                Open Website Link
+                              </a>
+                            )}
+                          </div>
+
+                          <div className="shrink-0">
+                            {claimedByOther ? (
+                              <span className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-base border border-emerald-300">
+                                <Check className="w-5 h-5" />
+                                Already Bought
+                              </span>
+                            ) : claimedByMe ? (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleClaim(item)}
+                                disabled={busy}
+                                className="wb-btn-secondary border-emerald-500 text-emerald-900 bg-emerald-50 hover:bg-emerald-100"
+                              >
+                                <Check className="w-5 h-5 text-emerald-700" />
+                                You Bought This (Undo)
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleClaim(item)}
+                                disabled={busy}
+                                className="wb-btn-green"
+                              >
+                                <Heart className="w-5 h-5" />
+                                I Bought This
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
-              </>
+              </div>
             )}
           </section>
         </div>
