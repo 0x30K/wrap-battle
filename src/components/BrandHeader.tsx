@@ -45,18 +45,15 @@ export function BrandHeader({
               <span className="hidden sm:inline">{backLabel}</span>
             </Link>
           )}
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center">
             <Image
-              src="/images/wrap-battle-logo.png"
-              alt="Wrap Battle logo"
-              width={56}
-              height={44}
-              className="h-11 w-auto object-contain drop-shadow"
+              src="/images/wrap-battle-logo-horizontal.png"
+              alt="Wrap Battle"
+              width={220}
+              height={52}
+              className="h-10 sm:h-12 w-auto object-contain drop-shadow"
               priority
             />
-            <span className="text-white font-extrabold text-xl tracking-tight hidden sm:inline">
-              Wrap Battle
-            </span>
           </Link>
         </div>
 
