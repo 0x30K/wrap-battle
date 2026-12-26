@@ -129,6 +129,23 @@ body {
   color: #1e293b;
 }
 
+/* Wooden sign modal text stroke & shadow for crisp legibility */
+.wb-sign-title {
+  -webkit-text-stroke: 1px rgba(45, 22, 8, 0.85);
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 4px rgba(20, 8, 2, 0.9),
+    0 4px 12px rgba(20, 8, 2, 0.65);
+}
+
+.wb-sign-body {
+  -webkit-text-stroke: 0.6px rgba(45, 22, 8, 0.8);
+  paint-order: stroke fill;
+  text-shadow:
+    0 1px 3px rgba(20, 8, 2, 0.95),
+    0 2px 8px rgba(20, 8, 2, 0.75);
+}
+
 /* Focus visibility for keyboard and accessibility */
 :focus-visible {
   outline: 3px solid #f59e0b;

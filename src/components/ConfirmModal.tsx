@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { X, AlertTriangle, Shuffle } from "lucide-react";
+import { X } from "lucide-react";
 
 interface ConfirmModalProps {
   open: boolean;
@@ -37,14 +37,11 @@ export function ConfirmModal({
 
   if (!open) return null;
 
-  const confirmClass =
-    tone === "green"
-      ? "wb-btn-green"
-      : "wb-btn-primary";
+  const confirmClass = tone === "green" ? "wb-btn-green" : "wb-btn-primary";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="wb-confirm-title"
@@ -53,60 +50,47 @@ export function ConfirmModal({
       }}
     >
       <div
-        className="animate-wb-pop relative w-full max-w-md rounded-3xl overflow-hidden border-2 border-white/90 shadow-[0_24px_60px_rgba(2,6,23,0.55)] text-center"
-        style={{
-          backgroundImage: "url('/images/modal-bg.png')",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+        className="animate-wb-pop relative w-full max-w-2xl drop-shadow-[0_28px_55px_rgba(0,0,0,0.75)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Soft frosty veil so dark navy text stays super crisp over snowy texture */}
-        <div className="relative bg-white/55 backdrop-blur-[1px] p-6 sm:p-7 space-y-5">
+        {/* Wooden Christmas sign background (transparent outer edges) */}
+        <img
+          src="/images/modal-bg.png"
+          alt=""
+          aria-hidden="true"
+          className="w-full h-auto block select-none pointer-events-none"
+        />
+
+        {/* Content positioned safely inside the inner wooden planks */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-[13%] sm:px-[14%] py-[18%] sm:py-[16%]">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
             aria-label="Close"
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/80 text-slate-800 hover:bg-white transition cursor-pointer shadow-sm disabled:opacity-40"
+            className="absolute top-[18%] right-[11%] p-1.5 sm:p-2 rounded-full bg-slate-950/55 hover:bg-slate-950/80 text-amber-50 border border-amber-200/40 transition cursor-pointer disabled:opacity-40"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
 
-          <div
-            className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-sm border border-white/80 ${
-              tone === "danger"
-                ? "bg-red-100/95 text-red-700"
-                : tone === "green"
-                ? "bg-emerald-100/95 text-emerald-700"
-                : "bg-amber-100/95 text-amber-800"
-            }`}
-          >
-            {tone === "danger" ? (
-              <AlertTriangle className="w-7 h-7" />
-            ) : (
-              <Shuffle className="w-7 h-7" />
-            )}
-          </div>
-
-          <div className="space-y-2">
+          <div className="space-y-1.5 sm:space-y-2.5 max-w-md">
             <h3
               id="wb-confirm-title"
-              className="text-2xl font-extrabold text-slate-950 drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]"
+              className="wb-sign-title text-xl sm:text-3xl font-extrabold text-[#fffdf2] leading-tight"
             >
               {title}
             </h3>
-            <p className="text-slate-900 font-bold text-base sm:text-lg leading-relaxed drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]">
+            <p className="wb-sign-body text-sm sm:text-lg font-extrabold text-[#fff7e0] leading-snug sm:leading-relaxed">
               {message}
             </p>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row justify-center gap-3 pt-1">
+          <div className="flex flex-row justify-center gap-2.5 sm:gap-3 pt-3 sm:pt-5 w-full max-w-sm">
             <button
               type="button"
               onClick={onCancel}
               disabled={busy}
-              className="wb-btn-secondary flex-1 bg-white/95 border-slate-300 text-slate-900 shadow-sm"
+              className="wb-btn-secondary flex-1 min-h-[42px] sm:min-h-[48px] px-3 sm:px-5 text-sm sm:text-base bg-[#fffdf4] border-amber-200 text-slate-900 shadow-lg hover:bg-white"
             >
               {cancelLabel}
             </button>
@@ -114,7 +98,7 @@ export function ConfirmModal({
               type="button"
               onClick={onConfirm}
               disabled={busy}
-              className={`${confirmClass} flex-1`}
+              className={`${confirmClass} flex-1 min-h-[42px] sm:min-h-[48px] px-3 sm:px-5 text-sm sm:text-base border border-white/25 shadow-lg`}
             >
               {busy ? "Please wait..." : confirmLabel}
             </button>
