@@ -38,30 +38,30 @@ export function SplashLogin({ nextPath = "/", initialError }: SplashLoginProps) 
           </span>
         </button>
       ) : (
-        <div className="wb-card animate-wb-pop relative w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-3xl p-5 sm:p-8 space-y-3 sm:space-y-5">
+        <div className="wb-card animate-wb-pop relative w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-3xl p-4 sm:p-6 space-y-2.5 sm:space-y-3">
           <button
             type="button"
             onClick={() => setShowLogin(false)}
             aria-label="Back to logo screen"
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+            className="absolute top-3 right-3 p-1.5 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
           >
-            <X className="w-5 h-5 sm:w-6 sm:h-6" />
+            <X className="w-5 h-5" />
           </button>
 
-          <div className="flex flex-col items-center text-center space-y-1 sm:space-y-2">
+          <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
             <Image
               src="/images/wrap-battle-logo.png"
               alt="Wrap Battle logo"
-              width={180}
-              height={140}
-              className="h-20 sm:h-28 md:h-32 w-auto object-contain drop-shadow"
+              width={160}
+              height={120}
+              className="h-16 sm:h-20 w-auto object-contain drop-shadow"
               priority
             />
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">
               Welcome to Wrap Battle
             </h1>
-            <p className="text-slate-700 text-sm sm:text-lg">
-              Enter your email for a one-tap sign-in link.
+            <p className="text-slate-600 text-xs sm:text-sm font-semibold">
+              Sign in with an email link or password.
             </p>
           </div>
 

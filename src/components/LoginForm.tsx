@@ -357,10 +357,10 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Mode toggle: Email Link | Password (+ Text Message when superuser enables SMS) */}
       <div
-        className={`grid gap-1.5 bg-slate-100 p-1.5 rounded-2xl ${
+        className={`grid gap-1.5 bg-slate-100 p-1 rounded-2xl ${
           smsEnabled ? "grid-cols-3" : "grid-cols-2"
         }`}
       >
@@ -371,13 +371,13 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             setSmsSent(false);
             setError(null);
           }}
-          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl font-extrabold text-sm transition cursor-pointer ${
             mode === "email"
               ? "bg-white text-red-800 shadow"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+          <Mail className="w-4 h-4" />
           <span>Email Link</span>
         </button>
         <button
@@ -387,13 +387,13 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             setSmsSent(false);
             setError(null);
           }}
-          className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
+          className={`flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl font-extrabold text-sm transition cursor-pointer ${
             mode === "password"
               ? "bg-white text-red-800 shadow"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
+          <Lock className="w-4 h-4" />
           <span>Password</span>
         </button>
         {smsEnabled && (
@@ -403,13 +403,13 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
               setMode("phone");
               setError(null);
             }}
-            className={`flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl font-extrabold text-sm transition cursor-pointer ${
               mode === "phone"
                 ? "bg-white text-red-800 shadow"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Smartphone className="w-4 h-4 sm:w-5 sm:h-5" />
+            <Smartphone className="w-4 h-4" />
             <span>Text</span>
           </button>
         )}
@@ -418,49 +418,49 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-3.5 font-bold text-sm sm:text-base"
+          className="flex items-start gap-2 bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-2.5 font-bold text-sm"
         >
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {mode === "email" ? (
-        <form onSubmit={handleSendEmailLink} className="space-y-3 sm:space-y-4">
+        <form onSubmit={handleSendEmailLink} className="space-y-2.5">
           <div>
-            <label htmlFor="login-email" className="wb-label">
+            <label htmlFor="login-email" className="wb-label text-sm mb-1">
               Your Email Address
             </label>
             <input
               id="login-email"
               type="email"
               autoComplete="email"
-              className="wb-input"
+              className="wb-input min-h-[44px] py-2 text-base"
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
-          <button type="submit" disabled={busy} className="wb-btn-primary w-full">
+          <button type="submit" disabled={busy} className="wb-btn-primary w-full min-h-[46px] py-2.5 text-base">
             <span>{busy ? "Sending link..." : "Send My Sign-In Link"}</span>
             <ArrowRight className="w-5 h-5" />
           </button>
-          <p className="text-center text-slate-600 text-xs sm:text-sm font-semibold">
+          <p className="text-center text-slate-600 text-xs font-semibold">
             Invite-only: only authorized family members can receive a sign-in link.
           </p>
         </form>
       ) : mode === "password" ? (
-        <form onSubmit={handlePasswordLogin} className="space-y-3 sm:space-y-4">
+        <form onSubmit={handlePasswordLogin} className="space-y-2.5">
           <div>
-            <label htmlFor="pw-email" className="wb-label">
+            <label htmlFor="pw-email" className="wb-label text-sm mb-1">
               Your Email Address
             </label>
             <input
               id="pw-email"
               type="email"
               autoComplete="email"
-              className="wb-input"
+              className="wb-input min-h-[44px] py-2 text-base"
               placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -468,7 +468,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
             />
           </div>
           <div>
-            <label htmlFor="pw-input" className="wb-label">
+            <label htmlFor="pw-input" className="wb-label text-sm mb-1">
               Password
             </label>
             <div className="relative">
@@ -476,7 +476,7 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
                 id="pw-input"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
-                className="wb-input pr-12"
+                className="wb-input min-h-[44px] py-2 pr-12 text-base"
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -496,13 +496,10 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
               </button>
             </div>
           </div>
-          <button type="submit" disabled={busy} className="wb-btn-primary w-full">
+          <button type="submit" disabled={busy} className="wb-btn-primary w-full min-h-[46px] py-2.5 text-base">
             <span>{busy ? "Signing in..." : "Sign In"}</span>
             <ArrowRight className="w-5 h-5" />
           </button>
-          <p className="text-center text-slate-600 text-xs sm:text-sm font-semibold">
-            Don&apos;t have a password? Tap <strong>Email Link</strong> above!
-          </p>
         </form>
       ) : !smsSent ? (
         <form onSubmit={handleSendSmsCode} className="space-y-4">
