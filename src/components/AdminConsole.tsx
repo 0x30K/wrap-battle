@@ -20,6 +20,16 @@ import {
   Smartphone,
 } from "lucide-react";
 
+interface SignupRequestRow {
+  id: string;
+  display_name: string;
+  email: string;
+  phone: string | null;
+  note: string | null;
+  status: string;
+  created_at: string;
+}
+
 interface AdminConsoleProps {
   callerId: string;
   callerRole: AppRole;
@@ -42,6 +52,8 @@ export function AdminConsole({
   );
   const [pendingDelete, setPendingDelete] = useState<Profile | null>(null);
   const [smsLoginEnabled, setSmsLoginEnabled] = useState(false);
+  const [signupRequests, setSignupRequests] = useState<SignupRequestRow[]>([]);
+  const [pendingReject, setPendingReject] = useState<SignupRequestRow | null>(null);
 
   // Add user form
   const [displayName, setDisplayName] = useState("");
@@ -77,8 +89,22 @@ export function AdminConsole({
     setLoading(false);
   }, [adminKeyConfigured]);
 
+  const loadSignupRequests = useCallback(async () => {
+    if (!isSuper || !adminKeyConfigured) return;
+    try {
+      const res = await fetch("/api/admin/signup-requests");
+      const json = (await res.json()) as { requests?: SignupRequestRow[] };
+      if (res.ok && Array.isArray(json.requests)) {
+        setSignupRequests(json.requests);
+      }
+    } catch {
+      // Ignore if migration 006 hasn't been run yet
+    }
+  }, [isSuper, adminKeyConfigured]);
+
   useEffect(() => {
     loadUsers();
+    loadSignupRequests();
     if (isSuper) {
       fetch("/api/settings")
         .then((res) => res.json())
@@ -87,7 +113,47 @@ export function AdminConsole({
         })
         .catch(() => {});
     }
-  }, [loadUsers, isSuper]);
+  }, [loadUsers, loadSignupRequests, isSuper]);
+
+  async function handleApproveRequest(req: SignupRequestRow, sendInvite: boolean) {
+    setBusy(true);
+    const res = await fetch("/api/admin/signup-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: req.id, sendInvite }),
+    });
+    const json = (await res.json()) as { error?: string };
+    setBusy(false);
+    if (!res.ok) {
+      showMessage("err", json.error || "Could not approve request.");
+      return;
+    }
+    showMessage(
+      "ok",
+      sendInvite
+        ? `Approved ${req.display_name} and emailed them a sign-in link!`
+        : `Approved ${req.display_name}! They can now sign in on the main page.`
+    );
+    await Promise.all([loadSignupRequests(), loadUsers()]);
+  }
+
+  async function confirmRejectRequest() {
+    if (!pendingReject) return;
+    setBusy(true);
+    const res = await fetch(
+      `/api/admin/signup-requests?id=${encodeURIComponent(pendingReject.id)}`,
+      { method: "DELETE" }
+    );
+    const json = (await res.json()) as { error?: string };
+    setBusy(false);
+    setPendingReject(null);
+    if (!res.ok) {
+      showMessage("err", json.error || "Could not reject request.");
+      return;
+    }
+    showMessage("ok", "Request dismissed.");
+    await loadSignupRequests();
+  }
 
   async function handleToggleSmsLogin() {
     const next = !smsLoginEnabled;
@@ -289,6 +355,72 @@ export function AdminConsole({
           )}
           <span>{notice.text}</span>
         </div>
+      )}
+
+      {/* Pending Sign-Up Requests (Superuser only) */}
+      {isSuper && signupRequests.length > 0 && (
+        <section className="wb-card rounded-3xl p-6 sm:p-8 space-y-4 border-amber-400">
+          <div className="flex items-center gap-2.5">
+            <UserPlus className="w-6 h-6 text-amber-700" />
+            <h2 className="text-2xl font-extrabold text-slate-900">
+              Pending Sign-Up Requests ({signupRequests.length})
+            </h2>
+          </div>
+          <p className="text-slate-600 text-base">
+            These people asked to join Wrap Battle. They cannot sign in until you
+            approve them.
+          </p>
+          <ul className="divide-y divide-amber-200 border-2 border-amber-300 rounded-2xl bg-amber-50/70 overflow-hidden">
+            {signupRequests.map((req) => (
+              <li
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-4"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-extrabold text-slate-900 text-lg">
+                    {req.display_name}
+                  </p>
+                  <p className="text-sm text-slate-700 font-semibold">
+                    {[req.email, req.phone].filter(Boolean).join(" · ")}
+                  </p>
+                  {req.note && (
+                    <p className="text-sm text-slate-600 italic">
+                      &ldquo;{req.note}&rdquo;
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleApproveRequest(req, true)}
+                    disabled={busy}
+                    className="wb-btn-green min-h-[42px] py-2 px-3.5 text-sm"
+                  >
+                    <Mail className="w-4 h-4" />
+                    Approve &amp; Email Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApproveRequest(req, false)}
+                    disabled={busy}
+                    className="wb-btn-secondary min-h-[42px] py-2 px-3.5 text-sm"
+                  >
+                    <Check className="w-4 h-4 text-emerald-700" />
+                    Approve Only
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingReject(req)}
+                    disabled={busy}
+                    className="wb-btn-secondary min-h-[42px] py-2 px-3.5 text-sm text-red-700 border-red-200 hover:bg-red-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* Share Login Page Card */}
@@ -561,6 +693,17 @@ export function AdminConsole({
         busy={busy}
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDeleteUser}
+      />
+
+      <ConfirmModal
+        open={Boolean(pendingReject)}
+        title={`Reject ${pendingReject?.display_name || "Request"}?`}
+        message="This request will be dismissed and they will not be able to sign in."
+        confirmLabel="Yes, Reject"
+        tone="danger"
+        busy={busy}
+        onCancel={() => setPendingReject(null)}
+        onConfirm={confirmRejectRequest}
       />
     </main>
   );

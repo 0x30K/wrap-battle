@@ -9,6 +9,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  UserPlus,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -61,6 +62,13 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
   const [smsCode, setSmsCode] = useState("");
   const [smsSent, setSmsSent] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+
+  // Approval-gated sign-up request state
+  const [showSignup, setShowSignup] = useState(false);
+  const [reqName, setReqName] = useState("");
+  const [reqEmail, setReqEmail] = useState("");
+  const [reqNote, setReqNote] = useState("");
+  const [reqSent, setReqSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
 
@@ -174,6 +182,149 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
 
     router.push(nextPath);
     router.refresh();
+  }
+
+  async function handleSignupRequest(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!reqName.trim() || !reqEmail.trim()) {
+      setError("Please enter both your name and email address.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await fetch("/api/signup-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: reqName.trim(),
+          email: reqEmail.trim().toLowerCase(),
+          note: reqNote.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      setBusy(false);
+      if (!res.ok) {
+        setError(json.error || "Could not submit your request.");
+        return;
+      }
+      setReqSent(true);
+    } catch {
+      setBusy(false);
+      setError("Network error submitting your request. Please try again.");
+    }
+  }
+
+  if (reqSent) {
+    return (
+      <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 sm:p-6 text-center space-y-2 sm:space-y-3">
+        <CheckCircle2 className="w-9 h-9 sm:w-12 sm:h-12 text-emerald-600 mx-auto" />
+        <h2 className="text-xl sm:text-2xl font-extrabold text-emerald-950">
+          Request Sent!
+        </h2>
+        <p className="text-slate-700 text-sm sm:text-lg leading-snug sm:leading-relaxed">
+          Thanks, <strong className="text-slate-900">{reqName}</strong>! Once the
+          organizer approves{" "}
+          <strong className="text-slate-900 break-all">{reqEmail}</strong>, you&apos;ll
+          be able to log in with Email Link.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setReqSent(false);
+            setShowSignup(false);
+            setError(null);
+          }}
+          className="wb-btn-secondary min-h-[42px] sm:min-h-[48px] py-2 text-sm sm:text-base mt-1"
+        >
+          Back to Sign In
+        </button>
+      </div>
+    );
+  }
+
+  if (showSignup) {
+    return (
+      <div className="space-y-3 sm:space-y-4">
+        <div className="text-center">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Request to Join
+          </h2>
+          <p className="text-slate-600 text-xs sm:text-sm font-semibold mt-0.5">
+            The organizer will approve your request before you can sign in.
+          </p>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 bg-red-50 border-2 border-red-300 text-red-900 rounded-2xl p-3 font-bold text-sm"
+          >
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSignupRequest} className="space-y-2.5 sm:space-y-3">
+          <div>
+            <label htmlFor="req-name" className="wb-label text-sm sm:text-base">
+              Your Name *
+            </label>
+            <input
+              id="req-name"
+              type="text"
+              className="wb-input min-h-[44px] sm:min-h-[50px] py-2 text-base"
+              placeholder="Example: Aunt Linda"
+              value={reqName}
+              onChange={(e) => setReqName(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="req-email" className="wb-label text-sm sm:text-base">
+              Email Address *
+            </label>
+            <input
+              id="req-email"
+              type="email"
+              className="wb-input min-h-[44px] sm:min-h-[50px] py-2 text-base"
+              placeholder="name@example.com"
+              value={reqEmail}
+              onChange={(e) => setReqEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="req-note" className="wb-label text-sm sm:text-base">
+              Quick Note (optional)
+            </label>
+            <input
+              id="req-note"
+              type="text"
+              className="wb-input min-h-[44px] sm:min-h-[50px] py-2 text-base"
+              placeholder="Example: It's Linda from Texas!"
+              value={reqNote}
+              onChange={(e) => setReqNote(e.target.value)}
+            />
+          </div>
+          <button type="submit" disabled={busy} className="wb-btn-green w-full min-h-[46px] sm:min-h-[52px]">
+            <UserPlus className="w-5 h-5" />
+            <span>{busy ? "Sending request..." : "Send Request"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowSignup(false);
+              setError(null);
+            }}
+            className="wb-btn-secondary w-full min-h-[42px] sm:min-h-[46px] py-2 text-sm sm:text-base"
+          >
+            Back to Sign In
+          </button>
+        </form>
+      </div>
+    );
   }
 
   if (emailSent) {
@@ -411,6 +562,21 @@ export function LoginForm({ nextPath = "/", initialError }: LoginFormProps) {
           </button>
         </form>
       )}
+
+      {/* Subtle approval-gated sign-up link */}
+      <div className="pt-2 border-t border-slate-200 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setShowSignup(true);
+            setError(null);
+          }}
+          className="inline-flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-red-700 hover:text-red-900 underline underline-offset-4 cursor-pointer"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>New here? Request to Sign Up</span>
+        </button>
+      </div>
     </div>
   );
 }
