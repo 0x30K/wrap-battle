@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Exchange,
@@ -61,6 +62,7 @@ export function ExchangeDashboard({
   initialClaims,
   initialAssignment,
 }: ExchangeDashboardProps) {
+  const router = useRouter();
   const supabase = createClient();
 
   const [tab, setTab] = useState<TabKey>("home");
@@ -454,6 +456,31 @@ export function ExchangeDashboard({
         setRevealMatch(false);
         showMessage("ok", "The draw has been reset.");
         await refreshData();
+      },
+    });
+  }
+
+  function handleDeleteExchange() {
+    setConfirmState({
+      title: `Delete "${exchange.name}"?`,
+      message:
+        "This permanently removes this exchange, all members, wishlists, and secret matches. This cannot be undone.",
+      confirmLabel: "Yes, Delete",
+      tone: "danger",
+      action: async () => {
+        setBusy(true);
+        const { error } = await supabase
+          .from("exchanges")
+          .delete()
+          .eq("id", exchangeId);
+        setBusy(false);
+        setConfirmState(null);
+        if (error) {
+          showMessage("err", error.message);
+          return;
+        }
+        router.push("/");
+        router.refresh();
       },
     });
   }
@@ -1352,6 +1379,26 @@ export function ExchangeDashboard({
                 Save Party Details
               </button>
             </form>
+          </section>
+
+          {/* Delete Exchange Card */}
+          <section className="wb-card rounded-3xl p-6 sm:p-8 border-red-300 bg-red-50/90 space-y-3">
+            <h2 className="text-xl font-extrabold text-red-900">
+              Delete This Exchange
+            </h2>
+            <p className="text-red-900/80 text-base">
+              Permanently delete <strong>{exchange.name}</strong>, along with all
+              members, wishlists, and secret matches.
+            </p>
+            <button
+              type="button"
+              onClick={handleDeleteExchange}
+              disabled={busy}
+              className="wb-btn-primary bg-red-800 hover:bg-red-900"
+            >
+              <Trash2 className="w-5 h-5" />
+              Delete Exchange
+            </button>
           </section>
         </div>
       )}
